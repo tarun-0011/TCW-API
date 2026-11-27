@@ -1,10 +1,105 @@
+
 import { NestFactory } from '@nestjs/core';
-import { AppModule, ObserveInstrument } from './app.module.js';
+import { ValidationPipe } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { AppModule } from './app.module.js';
+import { createObserveModule } from '@nestjs/observe';
+
+import { ApiExceptionFilter } from './common/filters/api-exception.filter.js';
+import express from 'express';
+
+const { ObserveInstrument } = createObserveModule();
+
+const UUID_REGEX =
+  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
 async function bootstrap() {
+  // Validate required configuration before starting the server
+  const adminBootstrapToken = process.env.ADMIN_BOOTSTRAP_TOKEN;
+  if (!adminBootstrapToken) {
+    throw new Error('ADMIN_BOOTSTRAP_TOKEN is required but not configured');
+  }
+
+  const nodeEnv = process.env.NODE_ENV ?? 'development';
+  const bootstrapTargetUserId = process.env.BOOTSTRAP_TARGET_USER_ID;
+
+  if (nodeEnv === 'production') {
+    if (!bootstrapTargetUserId) {
+      throw new Error(
+        'BOOTSTRAP_TARGET_USER_ID is required in production but not configured',
+      );
+    }
+    if (!UUID_REGEX.test(bootstrapTargetUserId)) {
+      throw new Error(
+        'BOOTSTRAP_TARGET_USER_ID must be a valid UUID',
+      );
+    }
+  }
+
   const app = await NestFactory.create(AppModule, {
     instrument: ObserveInstrument,
+    bodyParser: false,
   });
+
+  app.use(express.json({
+    verify: (req: any, _res, buf) => {
+      req.rawBody = buf.toString();
+    },
+  }));
+  app.use(express.urlencoded({ extended: true }));
+
+  app.useGlobalFilters(new ApiExceptionFilter());
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: {
+        enableImplicitConversion: true,
+      },
+    }),
+  );
+
+  app.enableCors({
+    origin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true,
+  });
+
+  app.setGlobalPrefix('api/v1');
+
+  const config = new DocumentBuilder()
+    .setTitle('The Culture Women — Identity API')
+    .setDescription(
+      'Authentication, account management, and authorization backend for TCW.',
+    )
+    .setVersion('1.0.0')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Supabase access token',
+      },
+      'supabase-access-token',
+    )
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'Token',
+        description: 'Admin bootstrap token',
+      },
+      'admin-bootstrap-token',
+    )
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api/docs', app, document);
+
   await app.listen(process.env.PORT ?? 3000);
 }
+
 await bootstrap();
