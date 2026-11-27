@@ -57,8 +57,8 @@ model AuditLog {
   actorUserId String?  @map("actor_user_id") @db.Uuid
   targetUserId String? @map("target_user_id") @db.Uuid
   action      String   @db.Text
-  entityType  String   @db.Text
-  entityId    String?  @db.Uuid
+  entityType  String   @db.Text @map("entity_type")
+  entityId    String?  @db.Uuid @map("entity_id")
   metadata    Json?
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
