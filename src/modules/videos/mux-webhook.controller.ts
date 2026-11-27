@@ -15,7 +15,7 @@ import {
 import { WatchVideosService } from '../videos/videos.service.js';
 
 @ApiTags('webhooks')
-@Controller('api/v1/webhooks')
+@Controller('webhooks')
 export class MuxWebhookController {
   constructor(private readonly videosService: WatchVideosService) {}
 

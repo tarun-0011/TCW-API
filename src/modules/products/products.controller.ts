@@ -42,7 +42,7 @@ import type { AuthenticatedUser } from '../identity/auth/supabase-jwt.verifier.j
 @ApiTags('admin-products')
 @ApiBearerAuth('supabase-access-token')
 @UseGuards(ThrottlerGuard)
-@Controller('api/v1/admin/products')
+@Controller('admin/products')
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 

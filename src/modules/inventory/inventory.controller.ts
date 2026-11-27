@@ -36,7 +36,7 @@ import type { AuthenticatedUser } from '../identity/auth/supabase-jwt.verifier.j
 @ApiTags('admin-inventory')
 @ApiBearerAuth('supabase-access-token')
 @UseGuards(ThrottlerGuard)
-@Controller('api/v1/admin/inventory')
+@Controller('admin/inventory')
 export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
 

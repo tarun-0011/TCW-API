@@ -43,7 +43,7 @@ import type { AuthenticatedUser } from '../identity/auth/supabase-jwt.verifier.j
 @ApiTags('admin-watch-videos')
 @ApiBearerAuth('supabase-access-token')
 @UseGuards(ThrottlerGuard)
-@Controller('api/v1/admin/watch-videos')
+@Controller('admin/watch-videos')
 export class WatchVideosController {
   constructor(private readonly videosService: WatchVideosService) {}
 

@@ -97,6 +97,7 @@ describe('Admin bootstrap and validation (e2e)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new ApiExceptionFilter());
     await app.init();
   });

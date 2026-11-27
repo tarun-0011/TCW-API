@@ -49,7 +49,7 @@ const UUID_REGEX =
 @ApiTags('admin')
 @ApiBearerAuth('supabase-access-token')
 @UseGuards(ThrottlerGuard)
-@Controller('api/v1/admin/users')
+@Controller('admin/users')
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
@@ -168,7 +168,7 @@ export class AdminController {
 @ApiTags('admin')
 @ApiBearerAuth('admin-bootstrap-token')
 @UseGuards(ThrottlerGuard)
-@Controller('api/v1/admin/bootstrap')
+@Controller('admin/bootstrap')
 export class AdminBootstrapController {
   constructor(private readonly adminService: AdminService) {}
 

@@ -37,7 +37,7 @@ import type { AuthenticatedUser } from '../identity/auth/supabase-jwt.verifier.j
 @ApiTags('admin-media')
 @ApiBearerAuth('supabase-access-token')
 @UseGuards(ThrottlerGuard)
-@Controller('api/v1/admin/products/:productId/media')
+@Controller('admin/products/:productId/media')
 export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
 

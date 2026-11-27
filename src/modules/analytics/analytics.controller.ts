@@ -24,7 +24,7 @@ import type { AuthenticatedUser } from '../identity/auth/supabase-jwt.verifier.j
 @ApiTags('admin-analytics')
 @ApiBearerAuth('supabase-access-token')
 @UseGuards(ThrottlerGuard)
-@Controller('api/v1/admin/analytics')
+@Controller('admin/analytics')
 export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}
 
