@@ -190,7 +190,7 @@ describe('AdminService — security boundaries', () => {
       data: { userId: targetId, roleId: adminRoleId },
     });
     expect(prisma.$queryRawUnsafe).toHaveBeenCalledWith(
-      'SELECT pg_advisory_xact_lock(837462::bigint)',
+      'SELECT pg_advisory_xact_lock(837462::bigint)::text AS lock_result',
     );
   });
 
@@ -212,7 +212,7 @@ describe('AdminService — security boundaries', () => {
     expect(result.role).toBe('ADMIN');
     expect(result.userId).toBe(targetId);
     expect(prisma.$queryRawUnsafe).toHaveBeenCalledWith(
-      'SELECT pg_advisory_xact_lock(837462::bigint)',
+      'SELECT pg_advisory_xact_lock(837462::bigint)::text AS lock_result',
     );
     expect(prisma.userRole.create).toHaveBeenCalledWith({
       data: { userId: targetId, roleId: adminRoleId },
@@ -264,7 +264,7 @@ describe('AdminService — security boundaries', () => {
     // Advisory lock must be acquired first
     expect(prisma.$queryRawUnsafe).toHaveBeenCalledTimes(1);
     expect(prisma.$queryRawUnsafe).toHaveBeenCalledWith(
-      'SELECT pg_advisory_xact_lock(837462::bigint)',
+      'SELECT pg_advisory_xact_lock(837462::bigint)::text AS lock_result',
     );
     // Admin count check happens after lock acquisition
     expect(prisma.userRole.count).toHaveBeenCalledWith({

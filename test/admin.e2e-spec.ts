@@ -180,7 +180,7 @@ describe('Admin bootstrap and validation (e2e)', () => {
         data: { userId: targetUserId, roleId: 'admin-role-id' },
       });
       expect(prisma.$queryRawUnsafe).toHaveBeenCalledWith(
-        'SELECT pg_advisory_xact_lock(837462::bigint)',
+        'SELECT pg_advisory_xact_lock(837462::bigint)::text AS lock_result',
       );
       expect(audit.log).toHaveBeenCalledWith({
         actorUserId: null,

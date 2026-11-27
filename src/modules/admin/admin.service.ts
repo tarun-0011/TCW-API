@@ -345,7 +345,7 @@ export class AdminService {
       // The lock key (837462) is a stable, application-specific constant that must
       // remain unchanged across instances; all servers must use the same value so
       // concurrent bootstrap requests serialize against a single lock.
-      await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(837462::bigint)');
+      await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(837462::bigint)::text AS lock_result');
 
       // Global one-time check: reject if any ADMIN already exists
       const adminCount = await tx.userRole.count({
