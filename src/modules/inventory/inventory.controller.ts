@@ -17,7 +17,10 @@ import {
   ApiParam,
   ApiBody,
   ApiQuery,
+  ApiPropertyOptional,
 } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsInt, Min, Max, IsOptional } from 'class-validator';
 
 import { AuthGuard } from '../identity/auth/auth.guard.js';
 import { ActiveAccountGuard } from '../identity/auth/active-account.guard.js';
@@ -32,6 +35,23 @@ import {
 import { UuidValidationPipe } from '../../common/pipes/uuid-validation.pipe.js';
 
 import type { AuthenticatedUser } from '../identity/auth/supabase-jwt.verifier.js';
+
+class AdjustmentHistoryQueryDto {
+  @ApiPropertyOptional({ description: 'Page number', default: 1, minimum: 1, type: Number })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ description: 'Items per page', default: 20, minimum: 1, maximum: 100, type: Number })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
 
 @ApiTags('admin-inventory')
 @ApiBearerAuth('supabase-access-token')
@@ -106,5 +126,30 @@ export class InventoryController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   async getLowStock(@CurrentUser() user: AuthenticatedUser) {
     return this.inventoryService.getLowStock(user.id);
+  }
+
+  @Get(':variantId/adjustments')
+  @Throttle({ medium: {} })
+  @UseGuards(AuthGuard, ActiveAccountGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiOperation({ summary: 'Get stock adjustment history for a variant (ADMIN)' })
+  @ApiParam({ name: 'variantId', type: String })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiResponse({ status: 200, description: 'Adjustment history' })
+  @ApiResponse({ status: 401, description: 'Missing or invalid token' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({ status: 404, description: 'Variant not found' })
+  async getAdjustmentHistory(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('variantId', new UuidValidationPipe()) variantId: string,
+    @Query() query: AdjustmentHistoryQueryDto,
+  ) {
+    return this.inventoryService.getAdjustmentHistory(
+      variantId,
+      user.id,
+      query.page,
+      query.limit,
+    );
   }
 }

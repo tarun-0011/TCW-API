@@ -30,6 +30,7 @@ export interface ProductSummary {
   activeVariantCount: number;
   totalStock: number;
   priceRange: { min: number | null; max: number | null } | null;
+  primaryImageUrl: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -156,6 +157,9 @@ export class ProductsService {
         activeVariantCount: activeVariants.length,
         totalStock,
         priceRange,
+        primaryImageUrl: p.media.length > 0
+          ? `${process.env.SUPABASE_URL ?? ''}/storage/v1/object/public/${process.env.SUPABASE_STORAGE_BUCKET ?? 'product-media'}/${p.media[0].storagePath}`
+          : null,
         createdAt: p.createdAt,
         updatedAt: p.updatedAt,
       };

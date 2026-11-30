@@ -4,8 +4,8 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
-  ConflictException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { createClient } from '@supabase/supabase-js';
@@ -15,8 +15,10 @@ import {
   RegisterMediaDto,
   ReorderMediaDto,
   MediaResponse,
-  ALLOWED_IMAGE_FORMATS,
-  MAX_FILE_SIZE,
+  ThumbnailUploadUrlDto,
+  ThumbnailUploadUrlResponse,
+  RegisterThumbnailDto,
+  RegisterThumbnailResponse,
 } from './dto/media.dto.js';
 
 const STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET ?? 'product-media';
@@ -60,6 +62,14 @@ function generateStoragePath(
     .replace(/_{2,}/g, '_');
   const variantSegment = dto.variantId ? `variants/${dto.variantId}` : 'products';
   return `products/${productId}/${variantSegment}/${safeFileName}`;
+}
+
+function generateThumbnailStoragePath(dto: ThumbnailUploadUrlDto): string {
+  const safeFileName = dto.fileName
+    .toLowerCase()
+    .replace(/[^a-z0-9.\-_]/g, '_')
+    .replace(/_{2,}/g, '_');
+  return `temp/thumbnails/${randomUUID()}/${safeFileName}`;
 }
 
 @Injectable()
@@ -331,6 +341,89 @@ export class MediaService {
     });
 
     return media.map((m) => this.mapMediaResponse(m));
+  }
+
+  async getThumbnailUploadUrl(
+    dto: ThumbnailUploadUrlDto,
+    actorUserId: string,
+  ): Promise<ThumbnailUploadUrlResponse> {
+    if (!dto.fileName) {
+      throw new BadRequestException('File name is required');
+    }
+
+    const storagePath = generateThumbnailStoragePath(dto);
+    validateStoragePath(storagePath);
+
+    const supabase = getSupabaseAdmin();
+
+    const { data, error } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .createSignedUploadUrl(storagePath);
+
+    if (error || !data?.signedUrl) {
+      throw new BadRequestException(
+        `Failed to generate thumbnail upload URL: ${error?.message ?? 'unknown error'}`,
+      );
+    }
+
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5 minutes
+
+    await this.audit.log({
+      actorUserId,
+      action: 'admin.generate_thumbnail_upload_url',
+      entityType: 'temp_thumbnails',
+      metadata: { storagePath, mediaType: dto.mediaType, fileName: dto.fileName },
+    });
+
+    return {
+      uploadUrl: data.signedUrl,
+      storagePath,
+      expiresAt,
+    };
+  }
+
+  async registerThumbnail(
+    dto: RegisterThumbnailDto,
+    actorUserId: string,
+  ): Promise<RegisterThumbnailResponse> {
+    // Validate storage path
+    validateStoragePath(dto.storagePath);
+
+    // Verify the file exists in storage
+    const supabase = getSupabaseAdmin();
+    const pathParts = dto.storagePath.split('/');
+    const fileName = pathParts.pop() ?? '';
+    const folderPath = pathParts.join('/');
+
+    const { data: fileInfo, error: statError } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .list(folderPath, { search: fileName });
+
+    if (statError || !fileInfo?.find((f) => f.name === fileName)) {
+      throw new BadRequestException(
+        'Uploaded file not found in storage. It may not have finished uploading.',
+      );
+    }
+
+    const supabaseUrl = process.env.SUPABASE_URL ?? '';
+    const url = `${supabaseUrl}/storage/v1/object/public/${STORAGE_BUCKET}/${dto.storagePath}`;
+
+    await this.audit.log({
+      actorUserId,
+      action: 'admin.register_thumbnail',
+      entityType: 'temp_thumbnails',
+      metadata: {
+        storagePath: dto.storagePath,
+        mediaType: dto.mediaType,
+        url,
+      },
+    });
+
+    return {
+      storagePath: dto.storagePath,
+      mediaType: dto.mediaType,
+      url,
+    };
   }
 
   private mapMediaResponse(media: {

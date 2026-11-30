@@ -8,6 +8,7 @@ import {
   Body,
   Param,
   UseGuards,
+  HttpCode,
 } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
@@ -29,6 +30,8 @@ import {
   MediaUploadUrlDto,
   RegisterMediaDto,
   ReorderMediaDto,
+  ThumbnailUploadUrlDto,
+  RegisterThumbnailDto,
 } from './dto/media.dto.js';
 import { UuidValidationPipe } from '../../common/pipes/uuid-validation.pipe.js';
 
@@ -153,5 +156,49 @@ export class MediaController {
     @Param('mediaId', new UuidValidationPipe()) mediaId: string,
   ) {
     return this.mediaService.deleteMedia(productId, mediaId, user.id);
+  }
+}
+
+@ApiTags('admin-media')
+@ApiBearerAuth('supabase-access-token')
+@UseGuards(ThrottlerGuard)
+@Controller('admin/products/temp/thumbnail')
+export class TempThumbnailController {
+  constructor(private readonly mediaService: MediaService) {}
+
+  @Post('upload-url')
+  @Throttle({ medium: {} })
+  @UseGuards(AuthGuard, ActiveAccountGuard, RolesGuard)
+  @Roles('ADMIN')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Generate signed upload URL for a temporary video thumbnail (ADMIN)' })
+  @ApiBody({ type: ThumbnailUploadUrlDto })
+  @ApiResponse({ status: 200, description: 'Thumbnail upload URL generated' })
+  @ApiResponse({ status: 400, description: 'Validation error' })
+  @ApiResponse({ status: 401, description: 'Missing or invalid token' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  async getThumbnailUploadUrl(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ThumbnailUploadUrlDto,
+  ) {
+    return this.mediaService.getThumbnailUploadUrl(dto, user.id);
+  }
+
+  @Post()
+  @Throttle({ medium: {} })
+  @UseGuards(AuthGuard, ActiveAccountGuard, RolesGuard)
+  @Roles('ADMIN')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Register an uploaded temporary video thumbnail (ADMIN)' })
+  @ApiBody({ type: RegisterThumbnailDto })
+  @ApiResponse({ status: 201, description: 'Thumbnail registered' })
+  @ApiResponse({ status: 400, description: 'Validation error or file not found' })
+  @ApiResponse({ status: 401, description: 'Missing or invalid token' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  async registerThumbnail(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: RegisterThumbnailDto,
+  ) {
+    return this.mediaService.registerThumbnail(dto, user.id);
   }
 }

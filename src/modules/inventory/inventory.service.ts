@@ -37,16 +37,13 @@ export class InventoryService {
       ];
     }
 
-    if (query.lowStockOnly) {
-      where.quantity = { lte: this.prisma.inventory.fields?.lowStockThreshold ?? 0 };
-      // Use a raw condition for cross-field comparison
-    }
+    // Note: low_stock_only requires a cross-field comparison (quantity <= low_stock_threshold)
+    // which Prisma cannot express in a where clause. We fetch all matching rows and filter in code.
+    const lowStockOnly = query.lowStockOnly === true;
 
-    const [items, total] = await this.prisma.$transaction([
+    const [allItems, totalAll] = await this.prisma.$transaction([
       this.prisma.inventory.findMany({
         where,
-        skip,
-        take: limit,
         orderBy: { updatedAt: 'desc' },
         include: {
           variant: {
@@ -59,14 +56,24 @@ export class InventoryService {
       this.prisma.inventory.count({ where }),
     ]);
 
+    let filteredItems = allItems;
+    if (lowStockOnly) {
+      filteredItems = allItems.filter(
+        (item) => item.quantity <= item.lowStockThreshold,
+      );
+    }
+
+    const total = filteredItems.length;
+    const paginatedItems = filteredItems.slice(skip, skip + limit);
+
     await this.audit.log({
       actorUserId,
       action: 'admin.list_inventory',
       entityType: 'inventory',
-      metadata: { page, limit, total, search: query.search ?? null },
+      metadata: { page, limit, total, search: query.search ?? null, lowStockOnly },
     });
 
-    const data = items.map((item) => ({
+    const data = paginatedItems.map((item) => ({
       variantId: item.variantId,
       productId: item.variant.productId,
       productName: item.variant.product.name,

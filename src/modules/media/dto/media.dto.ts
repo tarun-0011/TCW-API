@@ -9,6 +9,8 @@ import {
   IsIn,
   IsBoolean,
   IsUUID,
+  IsNotEmpty,
+  IsDefined,
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 import {
@@ -119,4 +121,54 @@ export class MediaResponse {
 
   @ApiProperty({ description: 'Created at' })
   createdAt: Date;
+}
+
+export class ThumbnailUploadUrlDto {
+  @ApiProperty({ description: 'Media type', enum: ALLOWED_MEDIA_TYPES, example: 'image' })
+  @IsString()
+  @IsIn(ALLOWED_MEDIA_TYPES)
+  mediaType: MediaType;
+
+  @ApiProperty({ description: 'Desired file name', example: 'thumbnail-1234567890.jpg' })
+  @IsString()
+  @IsDefined()
+  @IsNotEmpty()
+  @Min(1)
+  @MaxLength(255)
+  fileName: string;
+}
+
+export class ThumbnailUploadUrlResponse {
+  @ApiProperty({ description: 'Signed upload URL (PUT the file here)' })
+  uploadUrl: string;
+
+  @ApiProperty({ description: 'Storage path where file will be stored' })
+  storagePath: string;
+
+  @ApiProperty({ description: 'URL expires at (ISO string)' })
+  expiresAt: string;
+}
+
+export class RegisterThumbnailDto {
+  @ApiProperty({ description: 'Storage path returned from upload-url endpoint' })
+  @IsString()
+  @Min(1)
+  @MaxLength(500)
+  storagePath: string;
+
+  @ApiProperty({ description: 'Media type', enum: ALLOWED_MEDIA_TYPES, example: 'image' })
+  @IsString()
+  @IsIn(ALLOWED_MEDIA_TYPES)
+  mediaType: MediaType;
+}
+
+export class RegisterThumbnailResponse {
+  @ApiProperty({ description: 'Storage path' })
+  storagePath: string;
+
+  @ApiProperty({ description: 'Media type' })
+  mediaType: string;
+
+  @ApiProperty({ description: 'Public URL' })
+  url: string;
 }

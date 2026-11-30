@@ -11,6 +11,7 @@ import {
   IsUUID,
   IsArray,
   ValidateNested,
+  Matches,
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 import {
@@ -92,6 +93,18 @@ export class UpdateWatchVideoDto {
   @IsString()
   @MaxLength(5000)
   description?: string;
+
+  @ApiPropertyOptional({
+    description: 'Video thumbnail storage path (must be a temp/thumbnails path)',
+    example: 'temp/thumbnails/abc123/thumbnail-1234567890.jpg',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^temp\/thumbnails\/[^/]+\/[^/]+$/, {
+    message:
+      'Thumbnail path must be a valid temp/thumbnails storage path (e.g. temp/thumbnails/<uuid>/<filename>)',
+  })
+  thumbnailPath?: string;
 }
 
 export class TagProductsDto {

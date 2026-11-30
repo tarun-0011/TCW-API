@@ -208,11 +208,28 @@ export class WatchVideosService {
       throw new NotFoundException('Video not found');
     }
 
+    // Validate thumbnail path is a safe temp/thumbnails storage path
+    if (dto.thumbnailPath !== undefined) {
+      if (!dto.thumbnailPath || !dto.thumbnailPath.startsWith('temp/thumbnails/')) {
+        throw new BadRequestException(
+          'Thumbnail path must be a valid temp/thumbnails storage path',
+        );
+      }
+      if (dto.thumbnailPath.includes('..') || dto.thumbnailPath.startsWith('/')) {
+        throw new BadRequestException(
+          'Invalid thumbnail path: path traversal not allowed',
+        );
+      }
+    }
+
     const updated = await this.prisma.watchVideo.update({
       where: { id },
       data: {
         title: dto.title ?? video.title,
         description: dto.description ?? video.description,
+        ...(dto.thumbnailPath !== undefined && {
+          thumbnailPath: dto.thumbnailPath,
+        }),
       },
     });
 
@@ -225,6 +242,7 @@ export class WatchVideosService {
       metadata: {
         title: dto.title ?? undefined,
         description: dto.description ?? undefined,
+        thumbnailPath: dto.thumbnailPath ?? undefined,
       },
     });
 
@@ -232,6 +250,7 @@ export class WatchVideosService {
       id: updated.id,
       title: updated.title,
       description: updated.description,
+      thumbnailPath: updated.thumbnailPath,
     };
   }
 
