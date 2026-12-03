@@ -91,7 +91,7 @@ export class CategoriesService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.get_category',
       entityType: 'categories',
       entityId: id,
@@ -119,7 +119,7 @@ export class CategoriesService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: created.id,
+      targetUserId: null,
       action: 'admin.create_category',
       entityType: 'categories',
       entityId: created.id,
@@ -155,7 +155,7 @@ export class CategoriesService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.update_category',
       entityType: 'categories',
       entityId: id,
@@ -185,7 +185,7 @@ export class CategoriesService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.deactivate_category',
       entityType: 'categories',
       entityId: id,

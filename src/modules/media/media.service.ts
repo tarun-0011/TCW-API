@@ -121,7 +121,7 @@ export class MediaService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: productId,
+      targetUserId: null,
       action: 'admin.generate_media_upload_url',
       entityType: 'products',
       entityId: productId,
@@ -198,7 +198,7 @@ export class MediaService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: productId,
+      targetUserId: null,
       action: 'admin.register_media',
       entityType: 'product_media',
       entityId: media.id,
@@ -240,7 +240,7 @@ export class MediaService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: productId,
+      targetUserId: null,
       action: 'admin.reorder_media',
       entityType: 'products',
       entityId: productId,
@@ -282,7 +282,7 @@ export class MediaService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: productId,
+      targetUserId: null,
       action: 'admin.set_primary_media',
       entityType: 'product_media',
       entityId: mediaId,
@@ -316,7 +316,7 @@ export class MediaService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: productId,
+      targetUserId: null,
       action: 'admin.delete_media',
       entityType: 'product_media',
       entityId: mediaId,

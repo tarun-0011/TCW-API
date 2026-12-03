@@ -98,7 +98,7 @@ export class SubcategoriesService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.get_subcategory',
       entityType: 'subcategories',
       entityId: id,
@@ -137,7 +137,7 @@ export class SubcategoriesService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: created.id,
+      targetUserId: null,
       action: 'admin.create_subcategory',
       entityType: 'subcategories',
       entityId: created.id,
@@ -189,7 +189,7 @@ export class SubcategoriesService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.update_subcategory',
       entityType: 'subcategories',
       entityId: id,
@@ -219,7 +219,7 @@ export class SubcategoriesService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.deactivate_subcategory',
       entityType: 'subcategories',
       entityId: id,

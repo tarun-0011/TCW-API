@@ -192,7 +192,7 @@ export class InventoryService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: variantId,
+      targetUserId: null,
       action: 'admin.get_stock_details',
       entityType: 'inventory',
       entityId: inventory.id,
@@ -272,7 +272,7 @@ export class InventoryService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: variantId,
+      targetUserId: null,
       action: 'admin.adjust_stock',
       entityType: 'inventory_adjustments',
       entityId: result.adjustment.id,
@@ -354,7 +354,7 @@ export class InventoryService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: variantId,
+      targetUserId: null,
       action: 'admin.get_adjustment_history',
       entityType: 'inventory_adjustments',
       metadata: { page, limit, total },

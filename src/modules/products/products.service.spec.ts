@@ -229,5 +229,54 @@ describe('ProductsService — saree creation', () => {
       where: { id: 'var-1' },
       data: expect.objectContaining({ price: 14999 }),
     });
+
+    // Verify audit log with null targetUserId
+    expect(audit.log).toHaveBeenCalledWith({
+      actorUserId: 'user-1',
+      targetUserId: null,
+      action: 'admin.update_product',
+      entityType: 'products',
+      entityId: 'prod-1',
+      metadata: expect.objectContaining({
+        sellingPrice: 14999,
+      }),
+    });
+  });
+
+  it('should update product status with null targetUserId', async () => {
+    const existingProduct = {
+      id: 'prod-1', name: 'Banarasi Silk Saree', slug: 'banarasi-silk-saree',
+      description: 'Old desc', categoryId: 'cat-1', subcategoryId: 'sub-1',
+      sellingPrice: 12999, compareAtPrice: null, attributes: {}, status: 'DRAFT',
+      createdBy: 'user-1', createdAt: new Date(), updatedAt: new Date(),
+      variants: [{
+        id: 'var-1', productId: 'prod-1', sku: 'TCW-SAR-abcd1234', name: 'Banarasi Silk Saree',
+        price: 12999, compareAtPrice: null, attributes: {}, isActive: true,
+        inventory: { id: 'inv-1', variantId: 'var-1', quantity: 10, lowStockThreshold: 2, updatedAt: new Date() },
+      }],
+    };
+
+    prisma.product.findUnique.mockResolvedValue(existingProduct);
+    prisma.product.update.mockResolvedValue({
+      ...existingProduct,
+      status: 'ACTIVE',
+    });
+
+    await service.changeProductStatus('prod-1', { status: 'ACTIVE' }, 'user-1');
+
+    expect(prisma.product.update).toHaveBeenCalledWith({
+      where: { id: 'prod-1' },
+      data: { status: 'ACTIVE' },
+    });
+
+    // Verify audit log with null targetUserId
+    expect(audit.log).toHaveBeenCalledWith({
+      actorUserId: 'user-1',
+      targetUserId: null,
+      action: 'admin.change_product_status_active',
+      entityType: 'products',
+      entityId: 'prod-1',
+      metadata: { previousStatus: 'DRAFT', newStatus: 'ACTIVE' },
+    });
   });
 });

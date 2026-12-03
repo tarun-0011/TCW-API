@@ -81,6 +81,20 @@ describe('SubcategoriesService', () => {
         sortOrder: 0,
       },
     });
+
+    // Verify audit log with null targetUserId
+    expect(audit.log).toHaveBeenCalledWith({
+      actorUserId: 'user-1',
+      targetUserId: null,
+      action: 'admin.create_subcategory',
+      entityType: 'subcategories',
+      entityId: 's1',
+      metadata: expect.objectContaining({
+        name: 'Kanjivaram',
+        slug: 'kanjivaram',
+        categoryId: 'c1',
+      }),
+    });
   });
 
   it('should reject subcategory under non-existent category', async () => {

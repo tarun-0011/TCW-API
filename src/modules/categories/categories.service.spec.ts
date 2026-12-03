@@ -85,7 +85,7 @@ describe('CategoriesService', () => {
     });
     expect(audit.log).toHaveBeenCalledWith({
       actorUserId: 'user-1',
-      targetUserId: 'c1',
+      targetUserId: null,
       action: 'admin.create_category',
       entityType: 'categories',
       entityId: 'c1',
@@ -134,7 +134,7 @@ describe('CategoriesService', () => {
     expect(result.id).toBe('c1');
     expect(audit.log).toHaveBeenCalledWith({
       actorUserId: 'user-1',
-      targetUserId: 'c1',
+      targetUserId: null,
       action: 'admin.deactivate_category',
       entityType: 'categories',
       entityId: 'c1',

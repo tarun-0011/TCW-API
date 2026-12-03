@@ -142,6 +142,21 @@ describe('InventoryService — product-level listing', () => {
         reason: 'RECEIVED',
       },
     });
+
+    // Verify audit log with null targetUserId
+    expect(audit.log).toHaveBeenCalledWith({
+      actorUserId: 'user-1',
+      targetUserId: null,
+      action: 'admin.adjust_stock',
+      entityType: 'inventory_adjustments',
+      entityId: expect.any(String),
+      metadata: expect.objectContaining({
+        variantId,
+        quantityChange: 10,
+        newQuantity: 20,
+        reason: 'RECEIVED',
+      }),
+    });
   });
 
   it('should reject negative stock adjustment', async () => {

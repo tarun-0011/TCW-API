@@ -219,7 +219,7 @@ export class ProductsService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.get_product_detail',
       entityType: 'products',
       entityId: id,
@@ -520,7 +520,7 @@ export class ProductsService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.update_product',
       entityType: 'products',
       entityId: id,
@@ -570,7 +570,7 @@ export class ProductsService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: `admin.change_product_status_${newStatus.toLowerCase()}`,
       entityType: 'products',
       entityId: id,
@@ -624,7 +624,7 @@ export class ProductsService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: productId,
+      targetUserId: null,
       action: 'admin.create_variant',
       entityType: 'product_variants',
       entityId: result.id,
@@ -702,7 +702,7 @@ export class ProductsService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: variantId,
+      targetUserId: null,
       action: 'admin.update_variant',
       entityType: 'product_variants',
       entityId: variantId,
@@ -752,7 +752,7 @@ export class ProductsService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: variantId,
+      targetUserId: null,
       action: 'admin.deactivate_variant',
       entityType: 'product_variants',
       entityId: variantId,

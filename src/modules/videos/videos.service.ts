@@ -112,7 +112,7 @@ export class WatchVideosService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.get_watch_video_detail',
       entityType: 'watch_videos',
       entityId: id,
@@ -182,7 +182,7 @@ export class WatchVideosService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: video.id,
+      targetUserId: null,
       action: 'admin.create_watch_video',
       entityType: 'watch_videos',
       entityId: video.id,
@@ -235,7 +235,7 @@ export class WatchVideosService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.update_watch_video',
       entityType: 'watch_videos',
       entityId: id,
@@ -305,7 +305,7 @@ export class WatchVideosService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: videoId,
+      targetUserId: null,
       action: 'admin.tag_watch_video_products',
       entityType: 'watch_videos',
       entityId: videoId,
@@ -349,7 +349,7 @@ export class WatchVideosService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: videoId,
+      targetUserId: null,
       action: 'admin.reorder_watch_video_products',
       entityType: 'watch_videos',
       entityId: videoId,
@@ -375,7 +375,7 @@ export class WatchVideosService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: videoId,
+      targetUserId: null,
       action: 'admin.untag_watch_video_product',
       entityType: 'watch_videos',
       entityId: videoId,
@@ -425,7 +425,7 @@ export class WatchVideosService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.publish_watch_video',
       entityType: 'watch_videos',
       entityId: id,
@@ -452,7 +452,7 @@ export class WatchVideosService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.archive_watch_video',
       entityType: 'watch_videos',
       entityId: id,
@@ -484,7 +484,7 @@ export class WatchVideosService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: id,
+      targetUserId: null,
       action: 'admin.delete_watch_video',
       entityType: 'watch_videos',
       entityId: id,
