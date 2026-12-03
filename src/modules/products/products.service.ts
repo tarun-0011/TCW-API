@@ -162,10 +162,9 @@ export class ProductsService {
       metadata: { page, limit, total, search: query.search ?? null, status: query.status ?? null },
     });
 
-    const data = products.map((p) => {
+      const data = products.map((p) => {
       const activeVariants = p.variants.filter((v) => v.isActive);
       const totalStock = activeVariants.reduce((sum, v) => sum + (v.inventory?.quantity ?? 0), 0);
-      const defaultVariant = activeVariants[0] ?? p.variants[0];
 
       return {
         id: p.id,
@@ -176,19 +175,12 @@ export class ProductsService {
         categoryId: p.categoryId,
         subcategoryId: p.subcategoryId,
         status: p.status as ProductStatus,
-        sellingPrice: defaultVariant ? Number(defaultVariant.price) : Number(p.sellingPrice ?? 0),
-        compareAtPrice: defaultVariant?.compareAtPrice != null
-          ? Number(defaultVariant.compareAtPrice)
-          : p.compareAtPrice != null
-            ? Number(p.compareAtPrice)
-            : null,
+        sellingPrice: p.sellingPrice != null ? Number(p.sellingPrice) : null,
+        compareAtPrice: p.compareAtPrice != null ? Number(p.compareAtPrice) : null,
         attributes: p.attributes as Record<string, unknown>,
         variantCount: p.variants.length,
         activeVariantCount: activeVariants.length,
         totalStock,
-        priceRange: totalStock > 0
-          ? { min: Number(defaultVariant?.price ?? 0), max: Number(defaultVariant?.price ?? 0) }
-          : null,
         primaryImageUrl: p.media.length > 0
           ? `${process.env.SUPABASE_URL ?? ''}/storage/v1/object/public/${process.env.SUPABASE_STORAGE_BUCKET ?? 'product-media'}/${p.media[0].storagePath}`
           : null,
