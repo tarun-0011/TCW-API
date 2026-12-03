@@ -6,6 +6,7 @@ import {
   Min,
   Max,
   MaxLength,
+  MinLength,
   IsNumber,
   IsPositive,
   IsArray,
@@ -73,14 +74,14 @@ export class ProductListQueryDto {
 export class CreateProductDto {
   @ApiProperty({ description: 'Product name', example: 'Banarasi Silk Saree' })
   @IsString({ message: 'Saree name must be text' })
-  @Min(1, { message: 'Saree name is required' })
+  @MinLength(1, { message: 'Saree name is required' })
   @MaxLength(200, { message: 'Saree name must not exceed 200 characters' })
   name: string;
 
   @ApiPropertyOptional({ description: 'URL slug (auto-generated from name if omitted)', example: 'banarasi-silk-saree' })
   @IsOptional()
   @IsString({ message: 'URL slug must be text' })
-  @Min(1, { message: 'URL slug is required' })
+  @MinLength(1, { message: 'URL slug is required' })
   @MaxLength(200, { message: 'URL slug must not exceed 200 characters' })
   slug?: string;
 
@@ -147,14 +148,14 @@ export class UpdateProductDto {
   @ApiPropertyOptional({ description: 'Product name', maxLength: 200 })
   @IsOptional()
   @IsString({ message: 'Saree name must be text' })
-  @Min(1, { message: 'Saree name is required' })
+  @MinLength(1, { message: 'Saree name is required' })
   @MaxLength(200, { message: 'Saree name must not exceed 200 characters' })
   name?: string;
 
   @ApiPropertyOptional({ description: 'URL slug', maxLength: 200 })
   @IsOptional()
   @IsString({ message: 'URL slug must be text' })
-  @Min(1, { message: 'URL slug is required' })
+  @MinLength(1, { message: 'URL slug is required' })
   @MaxLength(200, { message: 'URL slug must not exceed 200 characters' })
   slug?: string;
 
@@ -228,13 +229,13 @@ export class ChangeProductStatusDto {
 class VariantInputDto {
   @ApiProperty({ description: 'Variant SKU (must be unique)', example: 'SAREE-MAROON-001' })
   @IsString()
-  @Min(1)
+  @MinLength(1)
   @MaxLength(100)
   sku: string;
 
   @ApiProperty({ description: 'Variant name', example: 'Maroon Pure Silk' })
   @IsString()
-  @Min(1)
+  @MinLength(1)
   @MaxLength(200)
   name: string;
 
@@ -281,15 +282,15 @@ export class CreateVariantDto {
 class UpdateVariantInputDto {
   @ApiPropertyOptional({ description: 'Variant name', maxLength: 200 })
   @IsOptional()
-  @IsString()
-  @Min(1)
+  @IsString({ message: 'Variant name must be text' })
+  @MinLength(1)
   @MaxLength(200)
   name?: string;
 
   @ApiPropertyOptional({ description: 'Variant SKU (must be unique)', maxLength: 100 })
   @IsOptional()
-  @IsString()
-  @Min(1)
+  @IsString({ message: 'Variant SKU must be text' })
+  @MinLength(1)
   @MaxLength(100)
   sku?: string;
 
