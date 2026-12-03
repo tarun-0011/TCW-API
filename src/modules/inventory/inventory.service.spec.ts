@@ -27,6 +27,7 @@ const prisma = {
     count: vi.fn(),
   },
   $transaction: vi.fn(),
+  $queryRawUnsafe: vi.fn(),
 };
 
 const audit = {

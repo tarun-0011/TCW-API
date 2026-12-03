@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { PrismaService } from '../../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ProductsService } from './products.service.js';
+import { ProductStatus } from './dto/products.dto.js';
 
 const prisma = {
   product: {
@@ -61,7 +62,7 @@ describe('ProductsService — saree creation', () => {
     attributes: { fabric: 'Pure Silk', colour: 'Maroon' },
     quantity: 10,
     lowStockThreshold: 2,
-    status: 'DRAFT',
+    status: 'DRAFT' as ProductStatus,
   };
 
   it('should create a saree with one default variant and inventory record', async () => {

@@ -14,7 +14,7 @@ import {
   IsBoolean,
   IsUUID,
 } from 'class-validator';
-import { Type, plainToInstance } from 'class-transformer';
+import { Type, Transform, plainToInstance } from 'class-transformer';
 import {
   ApiProperty,
   ApiPropertyOptional,
@@ -72,22 +72,22 @@ export class ProductListQueryDto {
 
 export class CreateProductDto {
   @ApiProperty({ description: 'Product name', example: 'Banarasi Silk Saree' })
-  @IsString()
-  @Min(1)
-  @MaxLength(200)
+  @IsString({ message: 'Saree name must be text' })
+  @Min(1, { message: 'Saree name is required' })
+  @MaxLength(200, { message: 'Saree name must not exceed 200 characters' })
   name: string;
 
   @ApiPropertyOptional({ description: 'URL slug (auto-generated from name if omitted)', example: 'banarasi-silk-saree' })
   @IsOptional()
-  @IsString()
-  @Min(1)
-  @MaxLength(200)
+  @IsString({ message: 'URL slug must be text' })
+  @Min(1, { message: 'URL slug is required' })
+  @MaxLength(200, { message: 'URL slug must not exceed 200 characters' })
   slug?: string;
 
   @ApiPropertyOptional({ description: 'Product description', maxLength: 5000 })
   @IsOptional()
-  @IsString()
-  @MaxLength(5000)
+  @IsString({ message: 'Description must be text' })
+  @MaxLength(5000, { message: 'Description must not exceed 5000 characters' })
   description?: string;
 
   @ApiPropertyOptional({ description: 'Category ID', format: 'uuid' })
@@ -102,62 +102,66 @@ export class CreateProductDto {
 
   @ApiProperty({ description: 'Selling price', example: 12999.00 })
   @Type(() => Number)
+  @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : value))
   @IsDecimal()
-  @IsPositive()
+  @IsPositive({ message: 'Selling price must be greater than 0' })
   sellingPrice: number;
 
   @ApiPropertyOptional({ description: 'Compare-at price', example: 15999.00 })
   @IsOptional()
   @Type(() => Number)
+  @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : value))
   @IsDecimal()
-  @IsPositive()
+  @IsPositive({ message: 'Compare-at price must be greater than 0' })
   compareAtPrice?: number;
 
   @ApiPropertyOptional({ description: 'Structured saree attributes (JSON)', example: { fabric: 'Pure Silk', colour: 'Maroon', design: 'Zari Border', occasion: 'Wedding', blousePiece: true, borderType: 'Zari' } })
   @IsOptional()
-  @IsObject()
+  @IsObject({ message: 'Saree attributes must be a valid object' })
   attributes?: Record<string, unknown>;
 
   @ApiPropertyOptional({ description: 'Initial stock quantity', default: 0, minimum: 0 })
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(0)
+  @Transform(({ value }) => (value === '' || value === null || value === undefined ? 0 : value))
+  @IsInt({ message: 'Quantity must be a whole number' })
+  @Min(0, { message: 'Quantity cannot be negative' })
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Low-stock threshold', default: 0, minimum: 0 })
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(0)
+  @Transform(({ value }) => (value === '' || value === null || value === undefined ? 0 : value))
+  @IsInt({ message: 'Low-stock threshold must be a whole number' })
+  @Min(0, { message: 'Low-stock threshold cannot be negative' })
   lowStockThreshold?: number;
 
   @ApiPropertyOptional({ description: 'Product status', enum: PRODUCT_STATUSES, default: 'DRAFT' })
   @IsOptional()
-  @IsString()
-  @IsIn(PRODUCT_STATUSES)
+  @IsString({ message: 'Status must be valid' })
+  @IsIn(PRODUCT_STATUSES, { message: 'Status must be one of: DRAFT, ACTIVE, ARCHIVED' })
   status?: ProductStatus;
 }
 
 export class UpdateProductDto {
   @ApiPropertyOptional({ description: 'Product name', maxLength: 200 })
   @IsOptional()
-  @IsString()
-  @Min(1)
-  @MaxLength(200)
+  @IsString({ message: 'Saree name must be text' })
+  @Min(1, { message: 'Saree name is required' })
+  @MaxLength(200, { message: 'Saree name must not exceed 200 characters' })
   name?: string;
 
   @ApiPropertyOptional({ description: 'URL slug', maxLength: 200 })
   @IsOptional()
-  @IsString()
-  @Min(1)
-  @MaxLength(200)
+  @IsString({ message: 'URL slug must be text' })
+  @Min(1, { message: 'URL slug is required' })
+  @MaxLength(200, { message: 'URL slug must not exceed 200 characters' })
   slug?: string;
 
   @ApiPropertyOptional({ description: 'Product description', maxLength: 5000 })
   @IsOptional()
-  @IsString()
-  @MaxLength(5000)
+  @IsString({ message: 'Description must be text' })
+  @MaxLength(5000, { message: 'Description must not exceed 5000 characters' })
   description?: string;
 
   @ApiPropertyOptional({ description: 'Category ID', format: 'uuid' })
@@ -173,40 +177,44 @@ export class UpdateProductDto {
   @ApiPropertyOptional({ description: 'Selling price' })
   @IsOptional()
   @Type(() => Number)
+  @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : value))
   @IsDecimal()
-  @IsPositive()
+  @IsPositive({ message: 'Selling price must be greater than 0' })
   sellingPrice?: number;
 
   @ApiPropertyOptional({ description: 'Compare-at price' })
   @IsOptional()
   @Type(() => Number)
+  @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : value))
   @IsDecimal()
-  @IsPositive()
+  @IsPositive({ message: 'Compare-at price must be greater than 0' })
   compareAtPrice?: number;
 
   @ApiPropertyOptional({ description: 'Structured saree attributes (JSON)' })
   @IsOptional()
-  @IsObject()
+  @IsObject({ message: 'Saree attributes must be a valid object' })
   attributes?: Record<string, unknown>;
 
   @ApiPropertyOptional({ description: 'Stock quantity', minimum: 0 })
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(0)
+  @Transform(({ value }) => (value === '' || value === null || value === undefined ? 0 : value))
+  @IsInt({ message: 'Quantity must be a whole number' })
+  @Min(0, { message: 'Quantity cannot be negative' })
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Low-stock threshold', minimum: 0 })
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(0)
+  @Transform(({ value }) => (value === '' || value === null || value === undefined ? 0 : value))
+  @IsInt({ message: 'Low-stock threshold must be a whole number' })
+  @Min(0, { message: 'Low-stock threshold cannot be negative' })
   lowStockThreshold?: number;
 
   @ApiPropertyOptional({ description: 'Product status', enum: PRODUCT_STATUSES })
   @IsOptional()
-  @IsString()
-  @IsIn(PRODUCT_STATUSES)
+  @IsString({ message: 'Status must be valid' })
+  @IsIn(PRODUCT_STATUSES, { message: 'Status must be one of: DRAFT, ACTIVE, ARCHIVED' })
   status?: ProductStatus;
 }
 
