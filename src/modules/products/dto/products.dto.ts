@@ -6,7 +6,7 @@ import {
   Min,
   Max,
   MaxLength,
-  IsDecimal,
+  IsNumber,
   IsPositive,
   IsArray,
   ValidateNested,
@@ -101,15 +101,17 @@ export class CreateProductDto {
   subcategoryId?: string;
 
   @ApiProperty({ description: 'Selling price', example: 12999.00 })
+  @Type(() => Number)
   @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : value))
-  @IsDecimal()
+  @IsNumber()
   @IsPositive({ message: 'Selling price must be greater than 0' })
   sellingPrice: number;
 
   @ApiPropertyOptional({ description: 'Compare-at price', example: 15999.00 })
   @IsOptional()
+  @Type(() => Number)
   @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : value))
-  @IsDecimal()
+  @IsNumber()
   @IsPositive({ message: 'Compare-at price must be greater than 0' })
   compareAtPrice?: number;
 
@@ -174,15 +176,17 @@ export class UpdateProductDto {
 
   @ApiPropertyOptional({ description: 'Selling price' })
   @IsOptional()
+  @Type(() => Number)
   @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : value))
-  @IsDecimal()
+  @IsNumber()
   @IsPositive({ message: 'Selling price must be greater than 0' })
   sellingPrice?: number;
 
   @ApiPropertyOptional({ description: 'Compare-at price' })
   @IsOptional()
+  @Type(() => Number)
   @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : value))
-  @IsDecimal()
+  @IsNumber()
   @IsPositive({ message: 'Compare-at price must be greater than 0' })
   compareAtPrice?: number;
 
@@ -236,14 +240,14 @@ class VariantInputDto {
 
   @ApiProperty({ description: 'Variant price', example: 12999.00 })
   @Type(() => Number)
-  @IsDecimal()
+  @IsNumber()
   @IsPositive()
   price: number;
 
   @ApiPropertyOptional({ description: 'Compare-at price', example: 15999.00 })
   @IsOptional()
   @Type(() => Number)
-  @IsDecimal()
+  @IsNumber()
   @IsPositive()
   compareAtPrice?: number;
 
@@ -292,14 +296,14 @@ class UpdateVariantInputDto {
   @ApiPropertyOptional({ description: 'Variant price' })
   @IsOptional()
   @Type(() => Number)
-  @IsDecimal()
+  @IsNumber()
   @IsPositive()
   price?: number;
 
   @ApiPropertyOptional({ description: 'Compare-at price' })
   @IsOptional()
   @Type(() => Number)
-  @IsDecimal()
+  @IsNumber()
   @IsPositive()
   compareAtPrice?: number;
 
