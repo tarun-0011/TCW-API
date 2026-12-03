@@ -137,21 +137,22 @@ export class InventoryService {
       const quantity = inventory?.quantity ?? 0;
       const lowStockThreshold = inventory?.lowStockThreshold ?? 0;
 
-      return {
-        variantId: defaultVariant?.id ?? null,
-        productId: p.id,
-        productName: p.name,
-        category: p.category?.name ?? p.category ?? null,
-        sellingPrice: defaultVariant ? Number(defaultVariant.price) : Number(p.sellingPrice ?? 0),
-        sku: defaultVariant?.sku ?? null,
-        quantity,
-        lowStockThreshold,
-        isLowStock: quantity <= lowStockThreshold,
-        isOutOfStock: quantity <= 0,
-        primaryImageUrl: p.media.length > 0
-          ? `${process.env.SUPABASE_URL ?? ''}/storage/v1/object/public/${process.env.SUPABASE_STORAGE_BUCKET ?? 'product-media'}/${p.media[0].storagePath}`
-          : null,
-      };
+        const primary = p.media.find((m) => m.isPrimary) ?? p.media[0];
+        return {
+          variantId: defaultVariant?.id ?? null,
+          productId: p.id,
+          productName: p.name,
+          category: p.category?.name ?? p.category ?? null,
+          sellingPrice: defaultVariant ? Number(defaultVariant.price) : Number(p.sellingPrice ?? 0),
+          sku: defaultVariant?.sku ?? null,
+          quantity,
+          lowStockThreshold,
+          isLowStock: quantity <= lowStockThreshold,
+          isOutOfStock: quantity <= 0,
+          primaryImageUrl: primary
+            ? `${process.env.SUPABASE_URL ?? ''}/storage/v1/object/public/${process.env.SUPABASE_STORAGE_BUCKET ?? 'product-media'}/${primary.storagePath}`
+            : null,
+        };
     });
 
     if (lowStockOnly) {

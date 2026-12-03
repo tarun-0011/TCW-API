@@ -4,6 +4,7 @@ import {
   IsString,
   IsInt,
   Min,
+  MinLength,
   Max,
   MaxLength,
   IsIn,
@@ -42,6 +43,20 @@ export class MediaUploadUrlDto {
   @IsString()
   @MaxLength(255)
   fileName?: string;
+
+  @ApiPropertyOptional({ description: 'Declared MIME type', example: 'image/jpeg' })
+  @IsOptional()
+  @IsString()
+  @IsIn(ALLOWED_IMAGE_FORMATS)
+  mimeType?: string;
+
+  @ApiPropertyOptional({ description: 'Declared file size in bytes', example: 1048576 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_FILE_SIZE)
+  fileSize?: number;
 }
 
 export class MediaUploadUrlResponse {
@@ -58,7 +73,7 @@ export class MediaUploadUrlResponse {
 export class RegisterMediaDto {
   @ApiProperty({ description: 'Storage path returned from upload-url endpoint' })
   @IsString()
-  @Min(1)
+  @MinLength(1)
   @MaxLength(500)
   storagePath: string;
 

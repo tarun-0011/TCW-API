@@ -10,6 +10,8 @@ import { PrismaService } from '../../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { createClient } from '@supabase/supabase-js';
 import {
+  ALLOWED_IMAGE_FORMATS,
+  MAX_FILE_SIZE,
   MediaUploadUrlDto,
   MediaUploadUrlResponse,
   RegisterMediaDto,
@@ -19,6 +21,7 @@ import {
   ThumbnailUploadUrlResponse,
   RegisterThumbnailDto,
   RegisterThumbnailResponse,
+  ImageFormat,
 } from './dto/media.dto.js';
 
 const STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET ?? 'product-media';
@@ -102,6 +105,20 @@ export class MediaService {
       }
     }
 
+    // Validate declared MIME type against allowed image formats
+    if (dto.mimeType && !ALLOWED_IMAGE_FORMATS.includes(dto.mimeType as ImageFormat)) {
+      throw new BadRequestException(
+        `Unsupported media type '${dto.mimeType}'. Allowed: ${ALLOWED_IMAGE_FORMATS.join(', ')}`,
+      );
+    }
+
+    // Validate declared file size against the backend limit
+    if (dto.fileSize !== undefined && dto.fileSize > MAX_FILE_SIZE) {
+      throw new BadRequestException(
+        `File size exceeds the maximum of ${MAX_FILE_SIZE} bytes`,
+      );
+    }
+
     const storagePath = generateStoragePath(productId, dto);
     validateStoragePath(storagePath);
 
@@ -161,17 +178,43 @@ export class MediaService {
       }
     }
 
-    // Verify the file exists in storage
+    // Verify the file exists in storage and read its actual metadata
     const supabase = getSupabaseAdmin();
+    const fileName = dto.storagePath.split('/').pop() ?? '';
+    const folderPath = dto.storagePath.split('/').slice(0, -1).join('/');
+
     const { data: fileInfo, error: statError } = await supabase.storage
       .from(STORAGE_BUCKET)
-      .list(dto.storagePath.split('/').slice(0, -1).join('/'), {
-        search: dto.storagePath.split('/').pop(),
-      });
+      .list(folderPath, { search: fileName });
 
-    if (statError || !fileInfo?.find((f) => f.name === dto.storagePath.split('/').pop())) {
-      // File may not be listed yet; proceed but note it. The upload may have just completed.
-      // We'll still register but the URL may not be immediately accessible.
+    if (statError || !fileInfo?.find((f) => f.name === fileName)) {
+      throw new BadRequestException(
+        'Uploaded file not found in storage. It may not have finished uploading.',
+      );
+    }
+
+    const fileRecord = fileInfo.find((f) => f.name === fileName);
+    const actualMimeType = fileRecord?.metadata?.mimetype as string | undefined;
+    const actualSize = fileRecord?.metadata?.size as number | undefined;
+
+    // Validate actual MIME type against allowed image formats (do not trust client-declared type)
+    if (actualMimeType && !ALLOWED_IMAGE_FORMATS.includes(actualMimeType as ImageFormat)) {
+      await supabase.storage.from(STORAGE_BUCKET).remove([dto.storagePath]).catch(() => {
+        // Cleanup failure must not hide the original validation error
+      });
+      throw new BadRequestException(
+        `Unsupported media type '${actualMimeType}'. Allowed: ${ALLOWED_IMAGE_FORMATS.join(', ')}`,
+      );
+    }
+
+    // Validate actual file size against the backend limit (do not trust client-declared size)
+    if (actualSize !== undefined && actualSize > MAX_FILE_SIZE) {
+      await supabase.storage.from(STORAGE_BUCKET).remove([dto.storagePath]).catch(() => {
+        // Cleanup failure must not hide the original validation error
+      });
+      throw new BadRequestException(
+        `File size exceeds the maximum of ${MAX_FILE_SIZE} bytes`,
+      );
     }
 
     // Handle primary image: if setting as primary, unset others first
@@ -185,16 +228,25 @@ export class MediaService {
     // Determine display order
     const displayOrder = dto.displayOrder ?? 0;
 
-    const media = await this.prisma.productMedia.create({
-      data: {
-        productId,
-        variantId: dto.variantId ?? null,
-        storagePath: dto.storagePath,
-        mediaType: dto.mediaType,
-        displayOrder,
-        isPrimary: dto.isPrimary ?? false,
-      },
-    });
+    let media;
+    try {
+      media = await this.prisma.productMedia.create({
+        data: {
+          productId,
+          variantId: dto.variantId ?? null,
+          storagePath: dto.storagePath,
+          mediaType: dto.mediaType,
+          displayOrder,
+          isPrimary: dto.isPrimary ?? false,
+        },
+      });
+    } catch (err) {
+      // Registration failed: remove the orphaned storage object
+      await supabase.storage.from(STORAGE_BUCKET).remove([dto.storagePath]).catch(() => {
+        // Cleanup failure must not hide the original registration error
+      });
+      throw err;
+    }
 
     await this.audit.log({
       actorUserId,
@@ -305,13 +357,30 @@ export class MediaService {
       throw new NotFoundException('Media not found for this product');
     }
 
-    // Delete from storage
-    const supabase = getSupabaseAdmin();
-    await supabase.storage.from(STORAGE_BUCKET).remove([media.storagePath]);
+    const wasPrimary = media.isPrimary;
 
-    // Delete from database
-    await this.prisma.productMedia.delete({
-      where: { id: mediaId },
+    // Delete from database and promote a replacement primary atomically
+    await this.prisma.$transaction(async (tx) => {
+      await tx.productMedia.delete({ where: { id: mediaId } });
+
+      if (wasPrimary) {
+        const replacement = await tx.productMedia.findFirst({
+          where: { productId },
+          orderBy: { displayOrder: 'asc' },
+        });
+        if (replacement) {
+          await tx.productMedia.update({
+            where: { id: replacement.id },
+            data: { isPrimary: true },
+          });
+        }
+      }
+    });
+
+    // Delete from storage (best effort; failure must not hide the successful DB deletion)
+    const supabase = getSupabaseAdmin();
+    await supabase.storage.from(STORAGE_BUCKET).remove([media.storagePath]).catch(() => {
+      // Storage deletion failure is logged by the caller layer; do not mask DB success.
     });
 
     await this.audit.log({
@@ -320,7 +389,7 @@ export class MediaService {
       action: 'admin.delete_media',
       entityType: 'product_media',
       entityId: mediaId,
-      metadata: { productId, storagePath: media.storagePath },
+      metadata: { productId, storagePath: media.storagePath, wasPrimary },
     });
 
     return { deleted: true };

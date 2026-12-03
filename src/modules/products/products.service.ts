@@ -166,27 +166,28 @@ export class ProductsService {
       const activeVariants = p.variants.filter((v) => v.isActive);
       const totalStock = activeVariants.reduce((sum, v) => sum + (v.inventory?.quantity ?? 0), 0);
 
-      return {
-        id: p.id,
-        name: p.name,
-        slug: p.slug,
-        description: p.description,
-        category: p.category?.name ?? null,
-        categoryId: p.categoryId,
-        subcategoryId: p.subcategoryId,
-        status: p.status as ProductStatus,
-        sellingPrice: p.sellingPrice != null ? Number(p.sellingPrice) : null,
-        compareAtPrice: p.compareAtPrice != null ? Number(p.compareAtPrice) : null,
-        attributes: p.attributes as Record<string, unknown>,
-        variantCount: p.variants.length,
-        activeVariantCount: activeVariants.length,
-        totalStock,
-        primaryImageUrl: p.media.length > 0
-          ? `${process.env.SUPABASE_URL ?? ''}/storage/v1/object/public/${process.env.SUPABASE_STORAGE_BUCKET ?? 'product-media'}/${p.media[0].storagePath}`
-          : null,
-        createdAt: p.createdAt,
-        updatedAt: p.updatedAt,
-      };
+        const primary = p.media.find((m) => m.isPrimary) ?? p.media[0];
+        return {
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          description: p.description,
+          category: p.category?.name ?? null,
+          categoryId: p.categoryId,
+          subcategoryId: p.subcategoryId,
+          status: p.status as ProductStatus,
+          sellingPrice: p.sellingPrice != null ? Number(p.sellingPrice) : null,
+          compareAtPrice: p.compareAtPrice != null ? Number(p.compareAtPrice) : null,
+          attributes: p.attributes as Record<string, unknown>,
+          variantCount: p.variants.length,
+          activeVariantCount: activeVariants.length,
+          totalStock,
+          primaryImageUrl: primary
+            ? `${process.env.SUPABASE_URL ?? ''}/storage/v1/object/public/${process.env.SUPABASE_STORAGE_BUCKET ?? 'product-media'}/${primary.storagePath}`
+            : null,
+          createdAt: p.createdAt,
+          updatedAt: p.updatedAt,
+        };
     });
 
     return { data, meta: { page, limit, total } };
