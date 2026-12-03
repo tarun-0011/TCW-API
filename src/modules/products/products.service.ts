@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   ForbiddenException,
@@ -6,6 +5,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import {
@@ -19,13 +19,31 @@ import {
   PRODUCT_STATUSES,
 } from './dto/products.dto.js';
 
+function generateSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function generateInternalSku(): string {
+  const hex = randomBytes(4).toString('hex'); // 8-character hex
+  return `TCW-SAR-${hex}`;
+}
+
 export interface ProductSummary {
   id: string;
   name: string;
   slug: string;
   description: string | null;
   category: string | null;
+  categoryId: string | null;
+  subcategoryId: string | null;
   status: ProductStatus;
+  sellingPrice: number;
+  compareAtPrice: number | null;
+  attributes: Record<string, unknown>;
   variantCount: number;
   activeVariantCount: number;
   totalStock: number;
@@ -41,7 +59,12 @@ export interface ProductDetail {
   slug: string;
   description: string | null;
   category: string | null;
+  categoryId: string | null;
+  subcategoryId: string | null;
   status: ProductStatus;
+  sellingPrice: number;
+  compareAtPrice: number | null;
+  attributes: Record<string, unknown>;
   createdBy: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -65,14 +88,6 @@ export interface ProductDetail {
     isPrimary: boolean;
     variantId: string | null;
   }>;
-}
-
-function generateSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 }
 
 @Injectable()
@@ -100,6 +115,15 @@ export class ProductsService {
       where.status = query.status;
     }
 
+    if (query.categoryId) {
+      where.categoryId = query.categoryId;
+    }
+
+    if (query.subcategoryId) {
+      where.subcategoryId = query.subcategoryId;
+    }
+
+    // Legacy free-text category filter (backward compatibility)
     if (query.category) {
       where.category = query.category;
     }
@@ -124,6 +148,8 @@ export class ProductsService {
             where: { variantId: null },
             orderBy: { displayOrder: 'asc' },
           },
+          category: true,
+          subcategory: true,
         },
       }),
       this.prisma.product.count({ where }),
@@ -139,12 +165,7 @@ export class ProductsService {
     const data = products.map((p) => {
       const activeVariants = p.variants.filter((v) => v.isActive);
       const totalStock = activeVariants.reduce((sum, v) => sum + (v.inventory?.quantity ?? 0), 0);
-      const prices = activeVariants
-        .map((v) => Number(v.price))
-        .filter((p) => p != null);
-      const priceRange = prices.length > 0
-        ? { min: Math.min(...prices), max: Math.max(...prices) }
-        : null;
+      const defaultVariant = activeVariants[0] ?? p.variants[0];
 
       return {
         id: p.id,
@@ -152,11 +173,22 @@ export class ProductsService {
         slug: p.slug,
         description: p.description,
         category: p.category,
+        categoryId: p.categoryId,
+        subcategoryId: p.subcategoryId,
         status: p.status as ProductStatus,
+        sellingPrice: defaultVariant ? Number(defaultVariant.price) : Number(p.sellingPrice ?? 0),
+        compareAtPrice: defaultVariant?.compareAtPrice != null
+          ? Number(defaultVariant.compareAtPrice)
+          : p.compareAtPrice != null
+            ? Number(p.compareAtPrice)
+            : null,
+        attributes: p.attributes as Record<string, unknown>,
         variantCount: p.variants.length,
         activeVariantCount: activeVariants.length,
         totalStock,
-        priceRange,
+        priceRange: totalStock > 0
+          ? { min: Number(defaultVariant?.price ?? 0), max: Number(defaultVariant?.price ?? 0) }
+          : null,
         primaryImageUrl: p.media.length > 0
           ? `${process.env.SUPABASE_URL ?? ''}/storage/v1/object/public/${process.env.SUPABASE_STORAGE_BUCKET ?? 'product-media'}/${p.media[0].storagePath}`
           : null,
@@ -184,6 +216,8 @@ export class ProductsService {
           where: { variantId: null },
           orderBy: { displayOrder: 'asc' },
         },
+        category: true,
+        subcategory: true,
       },
     });
 
@@ -204,8 +238,13 @@ export class ProductsService {
       name: product.name,
       slug: product.slug,
       description: product.description,
-      category: product.category,
+      category: product.category?.name ?? null,
+      categoryId: product.categoryId,
+      subcategoryId: product.subcategoryId,
       status: product.status as ProductStatus,
+      sellingPrice: Number(product.sellingPrice ?? 0),
+      compareAtPrice: product.compareAtPrice ? Number(product.compareAtPrice) : null,
+      attributes: product.attributes as Record<string, unknown>,
       createdBy: product.createdBy,
       createdAt: product.createdAt,
       updatedAt: product.updatedAt,
@@ -248,57 +287,78 @@ export class ProductsService {
     // Determine product status
     const status: ProductStatus = dto.status ?? 'DRAFT';
 
-    // If ACTIVE, require an initial variant
-    if (status === 'ACTIVE' && !dto.initialVariant) {
-      throw new BadRequestException('An ACTIVE product requires at least one initial variant');
+    // Validate category/subcategory combination
+    if (dto.subcategoryId && !dto.categoryId) {
+      throw new BadRequestException('Category ID is required when subcategory ID is provided');
     }
 
-    // Validate initial variant SKU uniqueness if provided
-    if (dto.initialVariant) {
-      const existingSku = await this.prisma.productVariant.findUnique({
-        where: { sku: dto.initialVariant.sku },
+    if (dto.subcategoryId) {
+      const subcategory = await this.prisma.subcategory.findUnique({
+        where: { id: dto.subcategoryId },
       });
-      if (existingSku) {
-        throw new ConflictException(`Variant SKU '${dto.initialVariant.sku}' already exists`);
+      if (!subcategory) {
+        throw new BadRequestException('Subcategory not found');
+      }
+      if (subcategory.categoryId !== dto.categoryId) {
+        throw new BadRequestException('Subcategory does not belong to the selected category');
       }
     }
 
-    // Create product, variant, and inventory transactionally
+    // Validate category exists if provided
+    if (dto.categoryId) {
+      const category = await this.prisma.category.findUnique({
+        where: { id: dto.categoryId },
+      });
+      if (!category) {
+        throw new BadRequestException('Category not found');
+      }
+    }
+
+    // Generate internal SKU for the default variant
+    let internalSku = generateInternalSku();
+    let skuExists = await this.prisma.productVariant.findUnique({ where: { sku: internalSku } });
+    while (skuExists) {
+      internalSku = generateInternalSku();
+      skuExists = await this.prisma.productVariant.findUnique({ where: { sku: internalSku } });
+    }
+
+    // Create product, default variant, and inventory transactionally
     const result = await this.prisma.$transaction(async (tx) => {
       const product = await tx.product.create({
         data: {
           name: dto.name,
           slug,
           description: dto.description ?? null,
-          category: dto.category ?? null,
+          categoryId: dto.categoryId ?? null,
+          subcategoryId: dto.subcategoryId ?? null,
+          sellingPrice: dto.sellingPrice,
+          compareAtPrice: dto.compareAtPrice ?? null,
+          attributes: (dto.attributes ?? {}) as any,
           status,
           createdBy: actorUserId,
         },
       });
 
-      let variant = null;
-      if (dto.initialVariant) {
-        variant = await tx.productVariant.create({
-          data: {
-            productId: product.id,
-            sku: dto.initialVariant.sku,
-            name: dto.initialVariant.name,
-            price: dto.initialVariant.price,
-            compareAtPrice: dto.initialVariant.compareAtPrice ?? null,
-            attributes: (dto.initialVariant.attributes ?? {}) as any,
-            isActive: true,
-          },
-          include: { inventory: true },
-        });
+      const variant = await tx.productVariant.create({
+        data: {
+          productId: product.id,
+          sku: internalSku,
+          name: dto.name,
+          price: dto.sellingPrice,
+          compareAtPrice: dto.compareAtPrice ?? null,
+          attributes: (dto.attributes ?? {}) as any,
+          isActive: true,
+        },
+        include: { inventory: true },
+      });
 
-        await tx.inventory.create({
-          data: {
-            variantId: variant.id,
-            quantity: dto.initialVariant.quantity ?? 0,
-            lowStockThreshold: dto.initialVariant.lowStockThreshold ?? 0,
-          },
-        });
-      }
+      await tx.inventory.create({
+        data: {
+          variantId: variant.id,
+          quantity: dto.quantity ?? 0,
+          lowStockThreshold: dto.lowStockThreshold ?? 0,
+        },
+      });
 
       return { product, variant };
     });
@@ -313,8 +373,10 @@ export class ProductsService {
         name: result.product.name,
         slug: result.product.slug,
         status: result.product.status,
-        hasInitialVariant: !!result.variant,
-        sku: result.variant?.sku ?? null,
+        sellingPrice: result.product.sellingPrice,
+        categoryId: result.product.categoryId,
+        subcategoryId: result.product.subcategoryId,
+        sku: result.variant.sku,
       },
     });
 
@@ -323,18 +385,23 @@ export class ProductsService {
       name: result.product.name,
       slug: result.product.slug,
       status: result.product.status,
-      variant: result.variant
-        ? {
-            id: result.variant.id,
-            sku: result.variant.sku,
-            name: result.variant.name,
-          }
-        : null,
+      sellingPrice: Number(result.product.sellingPrice),
+      compareAtPrice: result.product.compareAtPrice ? Number(result.product.compareAtPrice) : null,
+      categoryId: result.product.categoryId,
+      subcategoryId: result.product.subcategoryId,
+      variant: {
+        id: result.variant.id,
+        sku: result.variant.sku,
+        name: result.variant.name,
+      },
     };
   }
 
   async updateProduct(id: string, dto: UpdateProductDto, actorUserId: string) {
-    const product = await this.prisma.product.findUnique({ where: { id } });
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      include: { variants: { include: { inventory: true } } },
+    });
     if (!product) {
       throw new NotFoundException('Product not found');
     }
@@ -349,6 +416,36 @@ export class ProductsService {
       }
     }
 
+    // Validate category/subcategory combination
+    const categoryId = dto.categoryId ?? product.categoryId;
+    const subcategoryId = dto.subcategoryId ?? product.subcategoryId;
+
+    if (subcategoryId && !categoryId) {
+      throw new BadRequestException('Category ID is required when subcategory ID is provided');
+    }
+
+    if (subcategoryId) {
+      const subcategory = await this.prisma.subcategory.findUnique({
+        where: { id: subcategoryId },
+      });
+      if (!subcategory) {
+        throw new BadRequestException('Subcategory not found');
+      }
+      if (subcategory.categoryId !== categoryId) {
+        throw new BadRequestException('Subcategory does not belong to the selected category');
+      }
+    }
+
+    // Validate category exists if provided
+    if (dto.categoryId && dto.categoryId !== product.categoryId) {
+      const category = await this.prisma.category.findUnique({
+        where: { id: dto.categoryId },
+      });
+      if (!category) {
+        throw new BadRequestException('Category not found');
+      }
+    }
+
     // Validate status transition
     let status: ProductStatus = product.status as ProductStatus;
     if (dto.status !== undefined) {
@@ -356,30 +453,78 @@ export class ProductsService {
       if (!PRODUCT_STATUSES.includes(status)) {
         throw new BadRequestException(`Invalid status '${status}'`);
       }
+    }
 
-      // ACTIVE requires at least one active variant
-      if (status === 'ACTIVE') {
-        const activeVariantCount = await this.prisma.productVariant.count({
-          where: { productId: id, isActive: true },
-        });
-        if (activeVariantCount === 0) {
-          throw new BadRequestException(
-            'Cannot set product to ACTIVE without at least one active variant',
-          );
-        }
+    // ACTIVE requires at least one active variant
+    if (status === 'ACTIVE') {
+      const activeVariantCount = product.variants.filter((v) => v.isActive).length;
+      if (activeVariantCount === 0) {
+        throw new BadRequestException(
+          'Cannot set product to ACTIVE without at least one active variant',
+        );
       }
+    }
+
+    const updateData: Record<string, unknown> = {
+      name: dto.name ?? product.name,
+      slug,
+      description: dto.description ?? product.description,
+      categoryId: categoryId ?? null,
+      subcategoryId: subcategoryId ?? null,
+      status,
+    };
+
+    if (dto.sellingPrice !== undefined) {
+      updateData['sellingPrice'] = dto.sellingPrice;
+    }
+    if (dto.compareAtPrice !== undefined) {
+      updateData['compareAtPrice'] = dto.compareAtPrice;
+    }
+    if (dto.attributes !== undefined) {
+      updateData['attributes'] = dto.attributes;
     }
 
     const updated = await this.prisma.product.update({
       where: { id },
-      data: {
-        name: dto.name ?? product.name,
-        slug,
-        description: dto.description ?? product.description,
-        category: dto.category ?? product.category,
-        status,
-      },
+      data: updateData,
     });
+
+    // Update default variant and inventory if price or stock changed
+    const defaultVariant = product.variants[0];
+    if (defaultVariant) {
+      const variantUpdateData: Record<string, unknown> = {};
+      if (dto.sellingPrice !== undefined) {
+        variantUpdateData['price'] = dto.sellingPrice;
+      }
+      if (dto.compareAtPrice !== undefined) {
+        variantUpdateData['compareAtPrice'] = dto.compareAtPrice;
+      }
+      if (dto.attributes !== undefined) {
+        variantUpdateData['attributes'] = dto.attributes;
+      }
+
+      if (Object.keys(variantUpdateData).length > 0) {
+        await this.prisma.productVariant.update({
+          where: { id: defaultVariant.id },
+          data: variantUpdateData,
+        });
+      }
+
+      if (dto.quantity !== undefined || dto.lowStockThreshold !== undefined) {
+        await this.prisma.inventory.upsert({
+          where: { variantId: defaultVariant.id },
+          update: {
+            quantity: dto.quantity !== undefined ? dto.quantity : undefined,
+            lowStockThreshold: dto.lowStockThreshold !== undefined ? dto.lowStockThreshold : undefined,
+          },
+          create: {
+            variantId: defaultVariant.id,
+            quantity: dto.quantity ?? 0,
+            lowStockThreshold: dto.lowStockThreshold ?? 0,
+          },
+        });
+      }
+    }
 
     await this.audit.log({
       actorUserId,
@@ -391,6 +536,9 @@ export class ProductsService {
         name: dto.name ?? undefined,
         slug: slug !== product.slug ? slug : undefined,
         status: status !== product.status ? status : undefined,
+        sellingPrice: dto.sellingPrice ?? undefined,
+        categoryId: dto.categoryId ?? undefined,
+        subcategoryId: dto.subcategoryId ?? undefined,
       },
     });
 

@@ -1,4 +1,3 @@
-
 import {
   IsOptional,
   IsString,
@@ -54,57 +53,21 @@ export class ProductListQueryDto {
   @IsIn(PRODUCT_STATUSES)
   status?: ProductStatus;
 
-  @ApiPropertyOptional({ description: 'Filter by category', maxLength: 100 })
+  @ApiPropertyOptional({ description: 'Filter by category (free-text legacy field)', maxLength: 100 })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   category?: string;
-}
 
-class InitialVariantInputDto {
-  @ApiProperty({ description: 'Variant SKU (must be unique)', example: 'SAREE-MAROON-001' })
-  @IsString()
-  @Min(1)
-  @MaxLength(100)
-  sku: string;
-
-  @ApiProperty({ description: 'Variant name', example: 'Maroon Pure Silk' })
-  @IsString()
-  @Min(1)
-  @MaxLength(200)
-  name: string;
-
-  @ApiProperty({ description: 'Variant price', example: 12999.00 })
-  @Type(() => Number)
-  @IsDecimal()
-  @IsPositive()
-  price: number;
-
-  @ApiPropertyOptional({ description: 'Compare-at price', example: 15999.00 })
+  @ApiPropertyOptional({ description: 'Filter by category ID', format: 'uuid' })
   @IsOptional()
-  @Type(() => Number)
-  @IsDecimal()
-  @IsPositive()
-  compareAtPrice?: number;
+  @IsUUID()
+  categoryId?: string;
 
-  @ApiPropertyOptional({ description: 'Structured variant attributes (JSON)', example: { colour: 'Maroon', fabric: 'Pure Silk' } })
+  @ApiPropertyOptional({ description: 'Filter by subcategory ID', format: 'uuid' })
   @IsOptional()
-  @IsObject()
-  attributes?: Record<string, unknown>;
-
-  @ApiPropertyOptional({ description: 'Initial stock quantity', default: 0, minimum: 0 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  quantity?: number;
-
-  @ApiPropertyOptional({ description: 'Low-stock threshold', default: 0, minimum: 0 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  lowStockThreshold?: number;
+  @IsUUID()
+  subcategoryId?: string;
 }
 
 export class CreateProductDto {
@@ -127,23 +90,53 @@ export class CreateProductDto {
   @MaxLength(5000)
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Product category', maxLength: 100 })
+  @ApiPropertyOptional({ description: 'Category ID', format: 'uuid' })
   @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  category?: string;
+  @IsUUID()
+  categoryId?: string;
+
+  @ApiPropertyOptional({ description: 'Subcategory ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  subcategoryId?: string;
+
+  @ApiProperty({ description: 'Selling price', example: 12999.00 })
+  @Type(() => Number)
+  @IsDecimal()
+  @IsPositive()
+  sellingPrice: number;
+
+  @ApiPropertyOptional({ description: 'Compare-at price', example: 15999.00 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsDecimal()
+  @IsPositive()
+  compareAtPrice?: number;
+
+  @ApiPropertyOptional({ description: 'Structured saree attributes (JSON)', example: { fabric: 'Pure Silk', colour: 'Maroon', design: 'Zari Border', occasion: 'Wedding', blousePiece: true, borderType: 'Zari' } })
+  @IsOptional()
+  @IsObject()
+  attributes?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: 'Initial stock quantity', default: 0, minimum: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  quantity?: number;
+
+  @ApiPropertyOptional({ description: 'Low-stock threshold', default: 0, minimum: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  lowStockThreshold?: number;
 
   @ApiPropertyOptional({ description: 'Product status', enum: PRODUCT_STATUSES, default: 'DRAFT' })
   @IsOptional()
   @IsString()
   @IsIn(PRODUCT_STATUSES)
   status?: ProductStatus;
-
-  @ApiProperty({ description: 'Initial variant and stock' })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => InitialVariantInputDto)
-  initialVariant?: InitialVariantInputDto;
 }
 
 export class UpdateProductDto {
@@ -167,11 +160,48 @@ export class UpdateProductDto {
   @MaxLength(5000)
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Product category', maxLength: 100 })
+  @ApiPropertyOptional({ description: 'Category ID', format: 'uuid' })
   @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  category?: string;
+  @IsUUID()
+  categoryId?: string;
+
+  @ApiPropertyOptional({ description: 'Subcategory ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  subcategoryId?: string;
+
+  @ApiPropertyOptional({ description: 'Selling price' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsDecimal()
+  @IsPositive()
+  sellingPrice?: number;
+
+  @ApiPropertyOptional({ description: 'Compare-at price' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsDecimal()
+  @IsPositive()
+  compareAtPrice?: number;
+
+  @ApiPropertyOptional({ description: 'Structured saree attributes (JSON)' })
+  @IsOptional()
+  @IsObject()
+  attributes?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: 'Stock quantity', minimum: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  quantity?: number;
+
+  @ApiPropertyOptional({ description: 'Low-stock threshold', minimum: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  lowStockThreshold?: number;
 
   @ApiPropertyOptional({ description: 'Product status', enum: PRODUCT_STATUSES })
   @IsOptional()

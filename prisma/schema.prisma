@@ -68,26 +68,68 @@ model AuditLog {
   @@map("audit_logs")
 }
 
-model Product {
+model Category {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String   @db.Text
   slug        String   @unique @db.Text
   description String?  @db.Text
-  category    String?  @db.Text
-  status      String   @default("DRAFT") @db.Text
-  createdBy   String?  @map("created_by") @db.Uuid
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 
-  variants    ProductVariant[]
-  media       ProductMedia[]
+  subcategories Subcategory[]
+  products      Product[]
+
+  @@map("categories")
+}
+
+model Subcategory {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  categoryId  String   @map("category_id") @db.Uuid
+  name        String   @db.Text
+  slug        String   @db.Text
+  description String?  @db.Text
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  category    Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  products    Product[]
+
+  @@unique([categoryId, slug], map: "subcategories_category_id_slug_key")
+  @@map("subcategories")
+}
+
+model Product {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String   @db.Text
+  slug          String   @unique @db.Text
+  description   String?  @db.Text
+  categoryId    String?  @map("category_id") @db.Uuid
+  subcategoryId String?  @map("subcategory_id") @db.Uuid
+  sellingPrice  Decimal  @map("selling_price") @db.Decimal(12, 2)
+  compareAtPrice Decimal? @map("compare_at_price") @db.Decimal(12, 2)
+  attributes    Json     @default("{}")
+  status        String   @default("DRAFT") @db.Text
+  createdBy     String?  @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  variants        ProductVariant[]
+  media           ProductMedia[]
   watchVideoProducts WatchVideoProduct[]
 
-  creator     UserProfile? @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  category      Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  subcategory   Subcategory?  @relation(fields: [subcategoryId], references: [id], onDelete: SetNull)
+  creator       UserProfile?  @relation(fields: [createdBy], references: [id], onDelete: SetNull)
 
   @@index([status], map: "idx_products_status")
   @@index([slug], map: "idx_products_slug")
-  @@index([createdBy], map: "idx_products_created_by")
+  @@index([categoryId], map: "idx_products_category_id")
+  @@index([subcategoryId], map: "idx_products_subcategory_id")
+  @@index([sellingPrice], map: "idx_products_selling_price")
   @@map("products")
 }
 

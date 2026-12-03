@@ -88,6 +88,92 @@ export class InventoryService {
     return { data, meta: { page, limit, total } };
   }
 
+  async listProductInventory(query: InventoryListQueryDto, actorUserId: string) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const skip = (page - 1) * limit;
+
+    const where: Record<string, unknown> = {};
+
+    if (query.search) {
+      where.OR = [
+        { name: { contains: query.search, mode: 'insensitive' } },
+        { slug: { contains: query.search, mode: 'insensitive' } },
+      ];
+    }
+
+    // Fetch products with their first (default) variant and inventory
+    const [products, _total] = await this.prisma.$transaction([
+      this.prisma.product.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { updatedAt: 'desc' },
+        include: {
+          variants: {
+            take: 1,
+            orderBy: { createdAt: 'asc' },
+            include: {
+              inventory: true,
+            },
+          },
+          category: true,
+          subcategory: true,
+          media: {
+            where: { variantId: null },
+            orderBy: { displayOrder: 'asc' },
+            take: 1,
+          },
+        },
+      }),
+      this.prisma.product.count({ where }),
+    ]);
+
+    const lowStockOnly = query.lowStockOnly === true;
+
+    let productData = products.map((p) => {
+      const defaultVariant = p.variants[0];
+      const inventory = defaultVariant?.inventory;
+      const quantity = inventory?.quantity ?? 0;
+      const lowStockThreshold = inventory?.lowStockThreshold ?? 0;
+
+      return {
+        variantId: defaultVariant?.id ?? null,
+        productId: p.id,
+        productName: p.name,
+        category: p.category?.name ?? p.category ?? null,
+        sellingPrice: defaultVariant ? Number(defaultVariant.price) : Number(p.sellingPrice ?? 0),
+        sku: defaultVariant?.sku ?? null,
+        quantity,
+        lowStockThreshold,
+        isLowStock: quantity <= lowStockThreshold,
+        isOutOfStock: quantity <= 0,
+        primaryImageUrl: p.media.length > 0
+          ? `${process.env.SUPABASE_URL ?? ''}/storage/v1/object/public/${process.env.SUPABASE_STORAGE_BUCKET ?? 'product-media'}/${p.media[0].storagePath}`
+          : null,
+      };
+    });
+
+    if (lowStockOnly) {
+      productData = productData.filter((item) => item.quantity <= item.lowStockThreshold);
+    }
+
+    const totalAfterFilter = productData.length;
+    const paginated = productData.slice(skip, skip + limit);
+
+    await this.audit.log({
+      actorUserId,
+      action: 'admin.list_product_inventory',
+      entityType: 'inventory',
+      metadata: { page, limit, total: totalAfterFilter, search: query.search ?? null, lowStockOnly },
+    });
+
+    return {
+      data: paginated,
+      meta: { page, limit, total: totalAfterFilter },
+    };
+  }
+
   async getStockDetails(variantId: string, actorUserId: string): Promise<StockDetailResponse> {
     const inventory = await this.prisma.inventory.findUnique({
       where: { variantId },

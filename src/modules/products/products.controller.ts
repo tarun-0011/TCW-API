@@ -56,6 +56,8 @@ export class ProductsController {
   @ApiQuery({ name: 'search', required: false, type: String })
   @ApiQuery({ name: 'status', required: false, enum: ['DRAFT', 'ACTIVE', 'ARCHIVED'] })
   @ApiQuery({ name: 'category', required: false, type: String })
+  @ApiQuery({ name: 'categoryId', required: false, type: String })
+  @ApiQuery({ name: 'subcategoryId', required: false, type: String })
   @ApiResponse({ status: 200, description: 'Paginated product list' })
   @ApiResponse({ status: 401, description: 'Missing or invalid token' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
@@ -70,13 +72,13 @@ export class ProductsController {
   @Throttle({ medium: {} })
   @UseGuards(AuthGuard, ActiveAccountGuard, RolesGuard)
   @Roles('ADMIN')
-  @ApiOperation({ summary: 'Create product with initial variant and stock (ADMIN)' })
+  @ApiOperation({ summary: 'Create saree product with default inventory (ADMIN)' })
   @ApiBody({ type: CreateProductDto })
   @ApiResponse({ status: 201, description: 'Product created' })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 401, description: 'Missing or invalid token' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
-  @ApiResponse({ status: 409, description: 'Duplicate slug or SKU' })
+  @ApiResponse({ status: 409, description: 'Duplicate slug' })
   async createProduct(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateProductDto,
@@ -105,7 +107,7 @@ export class ProductsController {
   @Throttle({ medium: {} })
   @UseGuards(AuthGuard, ActiveAccountGuard, RolesGuard)
   @Roles('ADMIN')
-  @ApiOperation({ summary: 'Update product details (ADMIN)' })
+  @ApiOperation({ summary: 'Update saree product details (ADMIN)' })
   @ApiParam({ name: 'id', type: String })
   @ApiBody({ type: UpdateProductDto })
   @ApiResponse({ status: 200, description: 'Product updated' })

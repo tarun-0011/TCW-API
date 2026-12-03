@@ -79,6 +79,25 @@ export class InventoryController {
     return this.inventoryService.listInventory(query, user.id);
   }
 
+  @Get('products')
+  @Throttle({ medium: {} })
+  @UseGuards(AuthGuard, ActiveAccountGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiOperation({ summary: 'List inventory by product with default variant stock (ADMIN)' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'lowStockOnly', required: false, type: Boolean })
+  @ApiResponse({ status: 200, description: 'Paginated product inventory list' })
+  @ApiResponse({ status: 401, description: 'Missing or invalid token' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  async listProductInventory(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: InventoryListQueryDto,
+  ) {
+    return this.inventoryService.listProductInventory(query, user.id);
+  }
+
   @Get(':variantId')
   @Throttle({ medium: {} })
   @UseGuards(AuthGuard, ActiveAccountGuard, RolesGuard)

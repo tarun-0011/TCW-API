@@ -13,6 +13,8 @@ import { InventoryModule } from './modules/inventory/inventory.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { WatchVideosModule } from './modules/videos/videos.module.js';
 import { AnalyticsModule } from './modules/analytics/analytics.module.js';
+import { CategoriesModule } from './modules/categories/categories.module.js';
+import { SubcategoriesModule } from './modules/subcategories/subcategories.module.js';
 
 @Module({
   imports: [
@@ -46,6 +48,8 @@ import { AnalyticsModule } from './modules/analytics/analytics.module.js';
     MediaModule,
     WatchVideosModule,
     AnalyticsModule,
+    CategoriesModule,
+    SubcategoriesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
