@@ -134,7 +134,7 @@ describe('ProductsService — saree creation', () => {
     // Verify audit log
     expect(audit.log).toHaveBeenCalledWith({
       actorUserId: 'user-1',
-      targetUserId: 'prod-1',
+      targetUserId: null,
       action: 'admin.create_product',
       entityType: 'products',
       entityId: 'prod-1',

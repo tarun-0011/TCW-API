@@ -365,7 +365,7 @@ export class ProductsService {
 
     await this.audit.log({
       actorUserId,
-      targetUserId: result.product.id,
+      targetUserId: null,
       action: 'admin.create_product',
       entityType: 'products',
       entityId: result.product.id,
