@@ -101,7 +101,6 @@ export class CreateProductDto {
   subcategoryId?: string;
 
   @ApiProperty({ description: 'Selling price', example: 12999.00 })
-  @Type(() => Number)
   @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : value))
   @IsDecimal()
   @IsPositive({ message: 'Selling price must be greater than 0' })
@@ -109,7 +108,6 @@ export class CreateProductDto {
 
   @ApiPropertyOptional({ description: 'Compare-at price', example: 15999.00 })
   @IsOptional()
-  @Type(() => Number)
   @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : value))
   @IsDecimal()
   @IsPositive({ message: 'Compare-at price must be greater than 0' })
@@ -176,7 +174,6 @@ export class UpdateProductDto {
 
   @ApiPropertyOptional({ description: 'Selling price' })
   @IsOptional()
-  @Type(() => Number)
   @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : value))
   @IsDecimal()
   @IsPositive({ message: 'Selling price must be greater than 0' })
@@ -184,7 +181,6 @@ export class UpdateProductDto {
 
   @ApiPropertyOptional({ description: 'Compare-at price' })
   @IsOptional()
-  @Type(() => Number)
   @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : value))
   @IsDecimal()
   @IsPositive({ message: 'Compare-at price must be greater than 0' })
