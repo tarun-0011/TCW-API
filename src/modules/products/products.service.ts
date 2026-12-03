@@ -172,7 +172,7 @@ export class ProductsService {
         name: p.name,
         slug: p.slug,
         description: p.description,
-        category: p.category,
+        category: p.category?.name ?? null,
         categoryId: p.categoryId,
         subcategoryId: p.subcategoryId,
         status: p.status as ProductStatus,
