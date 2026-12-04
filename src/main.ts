@@ -7,11 +7,41 @@ import { createObserveModule } from '@nestjs/observe';
 
 import { ApiExceptionFilter } from './common/filters/api-exception.filter.js';
 import express from 'express';
+import type { Request, Response, NextFunction } from 'express';
 
 const { ObserveInstrument } = createObserveModule();
 
 const UUID_REGEX =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+// Temporary request diagnostic middleware: logs parsed body shape before validation.
+// Does NOT log headers, cookies, tokens, or secrets.
+const requestDiagnosticMiddleware = (
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): void => {
+  const contentType = req.headers['content-type'] ?? '';
+  const isJson = contentType.includes('application/json');
+
+  let bodyKeys: string[] = [];
+  let nameType = 'absent';
+  let slugType = 'absent';
+
+  if (isJson && (req as any).body) {
+    const body = (req as any).body;
+    bodyKeys = Object.keys(body);
+    nameType = typeof body.name;
+    slugType = typeof body.slug;
+  }
+
+  // eslint-disable-next-line no-console
+  console.log(
+    `[req-diag] ${req.method} ${req.url} | content-type=${contentType} | bodyKeys=[${bodyKeys.join(',')}] | nameType=${nameType} | slugType=${slugType}`,
+  );
+
+  next();
+};
 
 async function bootstrap() {
   // Validate required configuration before starting the server
@@ -47,6 +77,7 @@ async function bootstrap() {
     },
   }));
   app.use(express.urlencoded({ extended: true }));
+  app.use(requestDiagnosticMiddleware);
 
   app.useGlobalFilters(new ApiExceptionFilter());
 
