@@ -15,6 +15,7 @@ import { WatchVideosModule } from './modules/videos/videos.module.js';
 import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { SubcategoriesModule } from './modules/subcategories/subcategories.module.js';
+import { CustomerModule } from './modules/customer/customer.module.js';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { SubcategoriesModule } from './modules/subcategories/subcategories.modul
     AnalyticsModule,
     CategoriesModule,
     SubcategoriesModule,
+    CustomerModule,
   ],
   controllers: [AppController],
   providers: [AppService],
