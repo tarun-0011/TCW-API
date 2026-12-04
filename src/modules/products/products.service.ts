@@ -68,6 +68,8 @@ export interface ProductDetail {
   createdBy: string | null;
   createdAt: Date;
   updatedAt: Date;
+  quantity: number | null;
+  lowStockThreshold: number | null;
   variants: Array<{
     id: string;
     sku: string;
@@ -241,6 +243,8 @@ export class ProductsService {
       createdBy: product.createdBy,
       createdAt: product.createdAt,
       updatedAt: product.updatedAt,
+      quantity: product.variants[0]?.inventory?.quantity ?? null,
+      lowStockThreshold: product.variants[0]?.inventory?.lowStockThreshold ?? null,
       variants: product.variants.map((v) => ({
         id: v.id,
         sku: v.sku,
