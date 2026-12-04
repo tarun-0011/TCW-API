@@ -12,6 +12,7 @@ import {
   IsArray,
   ValidateNested,
   Matches,
+  IsNotEmpty,
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 import {
@@ -63,7 +64,7 @@ export class WatchVideoListQueryDto {
 export class CreateWatchVideoDto {
   @ApiProperty({ description: 'Video title', example: 'Summer Collection Lookbook' })
   @IsString()
-  @Min(1)
+  @IsNotEmpty()
   @MaxLength(200)
   title: string;
 
@@ -84,7 +85,7 @@ export class UpdateWatchVideoDto {
   @ApiPropertyOptional({ description: 'Video title', maxLength: 200 })
   @IsOptional()
   @IsString()
-  @Min(1)
+  @IsNotEmpty()
   @MaxLength(200)
   title?: string;
 

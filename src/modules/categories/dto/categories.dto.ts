@@ -6,6 +6,7 @@ import {
   Max,
   MaxLength,
   IsBoolean,
+  IsNotEmpty,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
@@ -42,13 +43,13 @@ export class CategoryDto {
 export class CreateCategoryDto {
   @ApiProperty({ description: 'Category name', example: 'Sarees' })
   @IsString()
-  @Min(1)
+  @IsNotEmpty()
   @MaxLength(100)
   name: string;
 
   @ApiProperty({ description: 'Category slug', example: 'sarees' })
   @IsString()
-  @Min(1)
+  @IsNotEmpty()
   @MaxLength(100)
   slug: string;
 
@@ -75,14 +76,14 @@ export class UpdateCategoryDto {
   @ApiPropertyOptional({ description: 'Category name', maxLength: 100 })
   @IsOptional()
   @IsString()
-  @Min(1)
+  @IsNotEmpty()
   @MaxLength(100)
   name?: string;
 
   @ApiPropertyOptional({ description: 'Category slug', maxLength: 100 })
   @IsOptional()
   @IsString()
-  @Min(1)
+  @IsNotEmpty()
   @MaxLength(100)
   slug?: string;
 

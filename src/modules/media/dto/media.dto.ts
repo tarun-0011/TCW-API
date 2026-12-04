@@ -148,7 +148,6 @@ export class ThumbnailUploadUrlDto {
   @IsString()
   @IsDefined()
   @IsNotEmpty()
-  @Min(1)
   @MaxLength(255)
   fileName: string;
 }
@@ -167,7 +166,7 @@ export class ThumbnailUploadUrlResponse {
 export class RegisterThumbnailDto {
   @ApiProperty({ description: 'Storage path returned from upload-url endpoint' })
   @IsString()
-  @Min(1)
+  @IsNotEmpty()
   @MaxLength(500)
   storagePath: string;
 

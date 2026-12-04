@@ -7,6 +7,7 @@ import {
   MaxLength,
   IsBoolean,
   IsUUID,
+  IsNotEmpty,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
@@ -50,13 +51,13 @@ export class CreateSubcategoryDto {
 
   @ApiProperty({ description: 'Subcategory name', example: 'Kanjivaram' })
   @IsString()
-  @Min(1)
+  @IsNotEmpty()
   @MaxLength(100)
   name: string;
 
   @ApiProperty({ description: 'Subcategory slug', example: 'kanjivaram' })
   @IsString()
-  @Min(1)
+  @IsNotEmpty()
   @MaxLength(100)
   slug: string;
 
@@ -88,14 +89,14 @@ export class UpdateSubcategoryDto {
   @ApiPropertyOptional({ description: 'Subcategory name', maxLength: 100 })
   @IsOptional()
   @IsString()
-  @Min(1)
+  @IsNotEmpty()
   @MaxLength(100)
   name?: string;
 
   @ApiPropertyOptional({ description: 'Subcategory slug', maxLength: 100 })
   @IsOptional()
   @IsString()
-  @Min(1)
+  @IsNotEmpty()
   @MaxLength(100)
   slug?: string;
 
